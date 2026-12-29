@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "839747082594",
+    "project_id": "phong-thuy-pht",
+    "storage_bucket": "phong-thuy-pht.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:839747082594:android:4e6fde2fcb9f3522bb743b",
+        "android_client_info": {
+          "package_name": "com.phamhongtri.phongthuy"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCk3itehG4DZDx_RfbTO9tIScec0VthnCk"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
