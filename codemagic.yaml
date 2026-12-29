@@ -45,6 +45,7 @@ workflows:
           set -eu
           echo "a36286fe1abef8691f5b7d5e7cae16e8cd76fc7a2e689e07b4cd6101c6ac2b80  PhongThuy-source.zip" | shasum -a 256 -c -
           unzip -qo PhongThuy-source.zip -x codemagic.yaml
+          cp google-services.json android/app/google-services.json
           chmod +x android/gradlew
           test -f pubspec.yaml
           test -f vendor/flutter_inappwebview_android/pubspec.yaml
@@ -73,6 +74,7 @@ workflows:
           set -eu
           echo "a36286fe1abef8691f5b7d5e7cae16e8cd76fc7a2e689e07b4cd6101c6ac2b80  PhongThuy-source.zip" | shasum -a 256 -c -
           unzip -qo PhongThuy-source.zip -x codemagic.yaml
+          cp google-services.json android/app/google-services.json
           chmod +x android/gradlew
           test -f pubspec.yaml
           test -f vendor/flutter_inappwebview_android/pubspec.yaml
