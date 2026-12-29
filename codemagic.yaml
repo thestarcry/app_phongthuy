@@ -1,0 +1,151 @@
+workflows:
+  pht-check:
+    name: "01 · Phong Thủy PHT · Kiểm tra Flutter và iOS không ký"
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      flutter: 3.50.4
+      xcode: latest
+      cocoapods: default
+    scripts:
+      - name: Giải nén mã nguồn Phong Thủy
+        script: |
+          set -eu
+          echo "a36286fe1abef8691f5b7d5e7cae16e8cd76fc7a2e689e07b4cd6101c6ac2b80  PhongThuy-source.zip" | shasum -a 256 -c -
+          unzip -qo PhongThuy-source.zip -x codemagic.yaml
+          chmod +x android/gradlew
+          test -f pubspec.yaml
+          test -f vendor/flutter_inappwebview_android/pubspec.yaml
+          test -f ios/Runner.xcodeproj/project.pbxproj
+      - name: Cài đặt và kiểm thử
+        script: |
+          set -e
+          flutter pub get --enforce-lockfile
+          flutter analyze --no-pub
+          flutter test --no-pub
+          python3 tools/test_config.py
+          python3 tools/check_project.py
+      - name: Kiểm tra biên dịch iPhone
+        script: flutter build ios --release --no-codesign --dart-define=PHT_REQUIRE_PERMISSIONS=false
+
+  pht-android-private:
+    name: "02 · Phong Thủy PHT · APK nội bộ yêu cầu hai quyền"
+    instance_type: mac_mini_m2
+    max_build_duration: 75
+    environment:
+      groups:
+        - pt_android
+      android_signing:
+        - pt_upload
+      flutter: 3.50.4
+      java: 21
+    scripts:
+      - name: Giải nén mã nguồn Phong Thủy
+        script: |
+          set -eu
+          echo "a36286fe1abef8691f5b7d5e7cae16e8cd76fc7a2e689e07b4cd6101c6ac2b80  PhongThuy-source.zip" | shasum -a 256 -c -
+          unzip -qo PhongThuy-source.zip -x codemagic.yaml
+          chmod +x android/gradlew
+          test -f pubspec.yaml
+          test -f vendor/flutter_inappwebview_android/pubspec.yaml
+          test -f ios/Runner.xcodeproj/project.pbxproj
+      - name: Android SDK
+        script: bash tools/android_sdk.sh
+      - name: APK nội bộ
+        script: bash tools/build_ci.sh android private
+    artifacts:
+      - build/app/outputs/flutter-apk/app-release.apk
+
+  pht-android-play:
+    name: "04 · Phong Thủy PHT · AAB Google Play"
+    instance_type: mac_mini_m2
+    max_build_duration: 75
+    environment:
+      groups:
+        - pt_android
+      android_signing:
+        - pt_upload
+      flutter: 3.50.4
+      java: 21
+    scripts:
+      - name: Giải nén mã nguồn Phong Thủy
+        script: |
+          set -eu
+          echo "a36286fe1abef8691f5b7d5e7cae16e8cd76fc7a2e689e07b4cd6101c6ac2b80  PhongThuy-source.zip" | shasum -a 256 -c -
+          unzip -qo PhongThuy-source.zip -x codemagic.yaml
+          chmod +x android/gradlew
+          test -f pubspec.yaml
+          test -f vendor/flutter_inappwebview_android/pubspec.yaml
+          test -f ios/Runner.xcodeproj/project.pbxproj
+      - name: Android SDK
+        script: bash tools/android_sdk.sh
+      - name: AAB bản cửa hàng
+        script: bash tools/build_ci.sh android store
+    artifacts:
+      - build/app/outputs/bundle/release/*.aab
+      - build/app/outputs/mapping/release/mapping.txt
+
+  pht-ios-private:
+    name: "05 · Phong Thủy PHT · IPA Ad Hoc cho thiết bị đã đăng ký"
+    instance_type: mac_mini_m2
+    max_build_duration: 75
+    environment:
+      groups:
+        - pt_ios
+      ios_signing:
+        distribution_type: ad_hoc
+        bundle_identifier: com.phamhongtri.phongthuy
+      flutter: 3.50.4
+      xcode: latest
+      cocoapods: default
+    scripts:
+      - name: Giải nén mã nguồn Phong Thủy
+        script: |
+          set -eu
+          echo "a36286fe1abef8691f5b7d5e7cae16e8cd76fc7a2e689e07b4cd6101c6ac2b80  PhongThuy-source.zip" | shasum -a 256 -c -
+          unzip -qo PhongThuy-source.zip -x codemagic.yaml
+          chmod +x android/gradlew
+          test -f pubspec.yaml
+          test -f vendor/flutter_inappwebview_android/pubspec.yaml
+          test -f ios/Runner.xcodeproj/project.pbxproj
+      - name: IPA nội bộ
+        script: bash tools/build_ci.sh ios private
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - build/ios/archive/*.xcarchive/dSYMs/*.dSYM
+
+  pht-ios-store:
+    name: "03 · Phong Thủy PHT · iPhone • Tải bản ký lên App Store Connect"
+    instance_type: mac_mini_m2
+    max_build_duration: 90
+    integrations:
+      app_store_connect: PHONGTHUY_ASC
+    environment:
+      groups:
+        - pt_ios
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.phamhongtri.phongthuy
+      flutter: 3.50.4
+      xcode: latest
+      cocoapods: default
+    scripts:
+      - name: Giải nén mã nguồn Phong Thủy
+        script: |
+          set -eu
+          echo "a36286fe1abef8691f5b7d5e7cae16e8cd76fc7a2e689e07b4cd6101c6ac2b80  PhongThuy-source.zip" | shasum -a 256 -c -
+          unzip -qo PhongThuy-source.zip -x codemagic.yaml
+          chmod +x android/gradlew
+          test -f pubspec.yaml
+          test -f vendor/flutter_inappwebview_android/pubspec.yaml
+          test -f ios/Runner.xcodeproj/project.pbxproj
+      - name: Ký bản App Store
+        script: bash tools/build_ci.sh ios store
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - build/ios/archive/*.xcarchive/dSYMs/*.dSYM
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: false
+        submit_to_app_store: false
