@@ -119,7 +119,7 @@ workflows:
     instance_type: mac_mini_m2
     max_build_duration: 90
     integrations:
-      app_store_connect: PHONGTHUY_ASC
+      app_store_connect: ABC_TRIPS_ASC
     environment:
       groups:
         - pt_ios
