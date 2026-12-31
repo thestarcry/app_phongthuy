@@ -138,7 +138,30 @@ workflows:
           test -f vendor/flutter_inappwebview_android/pubspec.yaml
           test -f ios/Runner.xcodeproj/project.pbxproj
       - name: Ký bản App Store
-        script: bash tools/build_ci.sh ios store
+        script: |
+          set -eu
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("pubspec.yaml")
+          s = p.read_text()
+          assert s.count("version: 1.0.0+1") == 1, "Kiểm tra lại version trong pubspec.yaml"
+          p.write_text(s.replace("version: 1.0.0+1", "version: 1.0.1+14"))
+          PY
+          export PROJECT_BUILD_NUMBER="${PROJECT_BUILD_NUMBER:-${BUILD_NUMBER:-0}}"
+          if [ "$PROJECT_BUILD_NUMBER" -lt 13 ]; then export PROJECT_BUILD_NUMBER=13; fi
+          bash tools/build_ci.sh ios store
+          python3 - <<'PY'
+          import glob, plistlib, re, zipfile
+          files = glob.glob("build/ios/ipa/*.ipa")
+          assert len(files) == 1, "Cần đúng một IPA"
+          with zipfile.ZipFile(files[0]) as z:
+              [name] = [n for n in z.namelist() if re.fullmatch(r"Payload/[^/]+[.]app/Info[.]plist", n)]
+              info = plistlib.loads(z.read(name))
+          v, b = info["CFBundleShortVersionString"], info["CFBundleVersion"]
+          print("Phong Thủy PHT", v, "build", b)
+          if v != "1.0.1" or int(b) < 14 or info["CFBundleIdentifier"] != "com.phamhongtri.phongthuy":
+              raise SystemExit("Sai phiên bản, build hoặc Bundle ID")
+          PY
     artifacts:
       - build/ios/ipa/*.ipa
       - build/ios/archive/*.xcarchive/dSYMs/*.dSYM
