@@ -11,7 +11,7 @@ workflows:
       - name: Giải nén mã nguồn Phong Thủy
         script: |
           set -eu
-          echo "5abeaa32f532dc7f502eee9a1e1058b0bac715c5f86f23ed05894dc743a42f9f  PhongThuy-source.zip" | shasum -a 256 -c -
+          echo "3952c0db589ec95f28058627f50fd4bb4175dd954c18d8a95e5f7f7054ad56a2  PhongThuy-source.zip" | shasum -a 256 -c -
           unzip -qo PhongThuy-source.zip -x codemagic.yaml
           chmod +x android/gradlew
           test -f pubspec.yaml
@@ -41,9 +41,8 @@ workflows:
       - name: Giải nén mã nguồn Phong Thủy
         script: |
           set -eu
-          echo "5abeaa32f532dc7f502eee9a1e1058b0bac715c5f86f23ed05894dc743a42f9f  PhongThuy-source.zip" | shasum -a 256 -c -
+          echo "3952c0db589ec95f28058627f50fd4bb4175dd954c18d8a95e5f7f7054ad56a2  PhongThuy-source.zip" | shasum -a 256 -c -
           unzip -qo PhongThuy-source.zip -x codemagic.yaml
-          cp google-services.json android/app/google-services.json
           chmod +x android/gradlew
           test -f pubspec.yaml
           test -f vendor/flutter_inappwebview_android/pubspec.yaml
@@ -70,9 +69,8 @@ workflows:
       - name: Giải nén mã nguồn Phong Thủy
         script: |
           set -eu
-          echo "5abeaa32f532dc7f502eee9a1e1058b0bac715c5f86f23ed05894dc743a42f9f  PhongThuy-source.zip" | shasum -a 256 -c -
+          echo "3952c0db589ec95f28058627f50fd4bb4175dd954c18d8a95e5f7f7054ad56a2  PhongThuy-source.zip" | shasum -a 256 -c -
           unzip -qo PhongThuy-source.zip -x codemagic.yaml
-          cp google-services.json android/app/google-services.json
           chmod +x android/gradlew
           test -f pubspec.yaml
           test -f vendor/flutter_inappwebview_android/pubspec.yaml
@@ -102,7 +100,7 @@ workflows:
       - name: Giải nén mã nguồn Phong Thủy
         script: |
           set -eu
-          echo "5abeaa32f532dc7f502eee9a1e1058b0bac715c5f86f23ed05894dc743a42f9f  PhongThuy-source.zip" | shasum -a 256 -c -
+          echo "3952c0db589ec95f28058627f50fd4bb4175dd954c18d8a95e5f7f7054ad56a2  PhongThuy-source.zip" | shasum -a 256 -c -
           unzip -qo PhongThuy-source.zip -x codemagic.yaml
           chmod +x android/gradlew
           test -f pubspec.yaml
@@ -133,7 +131,7 @@ workflows:
       - name: Giải nén mã nguồn Phong Thủy
         script: |
           set -eu
-          echo "5abeaa32f532dc7f502eee9a1e1058b0bac715c5f86f23ed05894dc743a42f9f  PhongThuy-source.zip" | shasum -a 256 -c -
+          echo "3952c0db589ec95f28058627f50fd4bb4175dd954c18d8a95e5f7f7054ad56a2  PhongThuy-source.zip" | shasum -a 256 -c -
           unzip -qo PhongThuy-source.zip -x codemagic.yaml
           chmod +x android/gradlew
           test -f pubspec.yaml
@@ -142,6 +140,50 @@ workflows:
       - name: Ký bản App Store
         script: bash tools/build_ci.sh ios store
     artifacts:
+      - build/ios/ipa/*.ipa
+      - build/ios/archive/*.xcarchive/dSYMs/*.dSYM
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: false
+        submit_to_app_store: false
+
+  pht-both-store:
+    name: "06 · Phong Thủy PHT · iOS lên App Store Connect + Android APK và AAB"
+    instance_type: mac_mini_m2
+    max_build_duration: 120
+    integrations:
+      app_store_connect: ABC_TRIPS_ASC
+    environment:
+      groups:
+        - pt_ios
+      android_signing:
+        - pt_upload
+      java: 21
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.phamhongtri.phongthuy
+      flutter: 3.50.4
+      xcode: latest
+      cocoapods: default
+    scripts:
+      - name: Giải nén mã nguồn Phong Thủy
+        script: |
+          set -eu
+          echo "3952c0db589ec95f28058627f50fd4bb4175dd954c18d8a95e5f7f7054ad56a2  PhongThuy-source.zip" | shasum -a 256 -c -
+          unzip -qo PhongThuy-source.zip -x codemagic.yaml
+          chmod +x android/gradlew
+          test -f pubspec.yaml
+          test -f vendor/flutter_inappwebview_android/pubspec.yaml
+          test -f ios/Runner.xcodeproj/project.pbxproj
+      - name: Android SDK
+        script: bash tools/android_sdk.sh
+      - name: Kiểm tra một lần và ký cả iOS lẫn Android
+        script: bash tools/build_ci.sh both store
+    artifacts:
+      - build/app/outputs/flutter-apk/app-release.apk
+      - build/app/outputs/bundle/release/*.aab
+      - build/app/outputs/mapping/release/mapping.txt
       - build/ios/ipa/*.ipa
       - build/ios/archive/*.xcarchive/dSYMs/*.dSYM
     publishing:
