@@ -78,7 +78,33 @@ workflows:
       - name: Android SDK
         script: bash tools/android_sdk.sh
       - name: AAB bản cửa hàng
-        script: bash tools/build_ci.sh android store
+        script: |
+          set -eu
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('pubspec.yaml')
+          text = p.read_text()
+          if text.count('version: 1.0.0+1') != 1:
+              raise SystemExit('Phiên bản gốc đã thay đổi. Kiểm tra pubspec.yaml.')
+          p.write_text(text.replace('version: 1.0.0+1', 'version: 1.0.1+1'))
+          PY
+          # Tăng riêng mã Android, giữ bộ đếm và phần bù đã có của dự án.
+          export PHT_BUILD_BASE="$(python3 -c 'import os; print(int(os.getenv("PHT_BUILD_BASE") or "0") + 1000)')"
+          bash tools/build_ci.sh android store
+          python3 - <<'PY'
+          import os, zipfile
+          from pathlib import Path
+          counter = os.getenv('PROJECT_BUILD_NUMBER') or os.environ['BUILD_NUMBER']
+          code = int(counter) + int(os.environ['PHT_BUILD_BASE']) + 1
+          props = Path('android/local.properties').read_text().splitlines()
+          if 'flutter.versionName=1.0.1' not in props or 'flutter.versionCode='+str(code) not in props:
+              raise SystemExit('Kiểm tra phiên bản Android trong local.properties.')
+          [bundle] = Path('build/app/outputs/bundle/release').glob('*.aab')
+          with zipfile.ZipFile(bundle) as z:
+              if 'base/manifest/AndroidManifest.xml' not in z.namelist() or not any(n.upper().startswith('META-INF/') and n.upper().endswith(('.RSA','.EC','.DSA')) for n in z.namelist()):
+                  raise SystemExit('Thiếu manifest hoặc tệp chữ ký trong AAB.')
+          print('Phong Thủy PHT • Google Play • 1.0.1 • versionCode', code, bundle)
+          PY
     artifacts:
       - build/app/outputs/bundle/release/*.aab
       - build/app/outputs/mapping/release/mapping.txt
